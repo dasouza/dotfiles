@@ -50,6 +50,15 @@ Item {
     }
     Component.onCompleted: Hyprland.refreshMonitors()
 
+    // Quickshell's own query at startup can finish without a focused monitor, and a refresh asked for
+    // meanwhile is ignored; the pill would then stay on workspace 1. Ask again until it's known.
+    Timer {
+        running: !Hyprland.focusedMonitor?.activeWorkspace
+        interval: 500
+        repeat: true
+        onTriggered: Hyprland.refreshMonitors()
+    }
+
     implicitWidth: row.implicitWidth
     implicitHeight: Theme.barHeight
 
