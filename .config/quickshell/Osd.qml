@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Pipewire
+import qs.services
 
 // Volume / mic / brightness popup. The volume keys call wpctl directly; this reacts to PipeWire, so
 // it also shows for changes made elsewhere (pavucontrol, per-app volume keys...). The brightness keys
@@ -60,7 +61,8 @@ Scope {
     }
 
     function show(what) {
-        if (!settled)
+        // The audio card already shows volume and mic changes.
+        if (!settled || (Audio.cardOpen && what !== "brightness"))
             return;
         kind = what;
         shown = true;

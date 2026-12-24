@@ -34,6 +34,7 @@ Variants {
             }
             Item { Layout.fillWidth: true }
             Tray {}
+            Volume {}
             NetStatus {}
             Warp {}
             Battery {}
