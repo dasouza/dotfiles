@@ -4,14 +4,23 @@ import Quickshell
 import qs
 import qs.services
 
-// CPU, CPU temperature and RAM as small ring gauges (no numbers). Hovering opens a performance card:
-// CPU and GPU (load, temperature, model) on top, memory and disk rings below.
-RowLayout {
+// CPU, CPU temperature and RAM as small ring gauges (no numbers). Hovering opens the system panel:
+// CPU load with its history, memory and GPU, disk, and the programs using the most memory.
+Item {
     id: root
-    spacing: 8
 
-    function levelColor(value, warning, critical) {
-        return value >= critical ? Theme.urgent : value >= warning ? Theme.warning : Theme.accent;
+    implicitWidth: row.implicitWidth
+    implicitHeight: row.implicitHeight
+
+    function levelColor(value, warning, critical, normal) {
+        return value >= critical ? Theme.urgent : value >= warning ? Theme.warning : normal ?? Theme.accent;
+    }
+    function duration(seconds) {
+        const d = Math.floor(seconds / 86400), h = Math.floor(seconds / 3600) % 24, m = Math.floor(seconds / 60) % 60;
+        return d > 0 ? `${d} d ${h} h` : h > 0 ? `${h} h ${m} min` : `${m} min`;
+    }
+    function size(bytes) {
+        return bytes >= 1073741824 ? `${Resources.gib(bytes)} GiB` : `${Math.round(bytes / 1048576)} MiB`;
     }
     readonly property real memPct: Resources.memTotal > 0 ? 100 * Resources.memUsed / Resources.memTotal : 0
     readonly property real diskPct: Resources.diskTotal > 0 ? 100 * Resources.diskUsed / Resources.diskTotal : 0
@@ -19,21 +28,30 @@ RowLayout {
     HoverHandler {
         id: hover
     }
+    BarPill {
+        active: popup.open
+    }
 
-    MiniGauge {
-        glyph: 0xf0ee0
-        value: Resources.cpu / 100
-        color: root.levelColor(Resources.cpu, 75, 90)
-    }
-    MiniGauge {
-        glyph: 0xf2c9
-        value: Resources.cpuTemp / 100
-        color: root.levelColor(Resources.cpuTemp, 70, 80)
-    }
-    MiniGauge {
-        glyph: 0xf035b
-        value: root.memPct / 100
-        color: root.levelColor(root.memPct, 75, 85)
+    RowLayout {
+        id: row
+        anchors.fill: parent
+        spacing: 12
+
+        MiniGauge {
+            glyph: 0xf0ee0
+            value: Resources.cpu / 100
+            color: root.levelColor(Resources.cpu, 75, 90)
+        }
+        MiniGauge {
+            glyph: 0xf2c9
+            value: Resources.cpuTemp / 100
+            color: root.levelColor(Resources.cpuTemp, 70, 80)
+        }
+        MiniGauge {
+            glyph: 0xf035b
+            value: root.memPct / 100
+            color: root.levelColor(root.memPct, 75, 85)
+        }
     }
 
     HoverPopup {
@@ -41,262 +59,184 @@ RowLayout {
         owner: root
         ownerHovered: hover.hovered
         edge: Edges.Left
+        onOpenChanged: Resources.detailed = open
 
-        GridLayout {
-            columns: 2
-            columnSpacing: 10
-            rowSpacing: 10
+        Item {
+            implicitWidth: 440
+            implicitHeight: body.implicitHeight
 
-            HeroCard {
-                title: "CPU"
-                subtitle: Resources.cpuName
-                glyph: 0xf0ee0
-                usage: Resources.cpu
-                usageColor: root.levelColor(Resources.cpu, 75, 90)
-                temp: Resources.cpuTemp
-            }
-            HeroCard {
-                visible: Resources.hasGpu
-                title: "GPU"
-                subtitle: Resources.gpuName
-                glyph: 0xf08ae
-                usage: Resources.gpu
-                usageColor: root.levelColor(Resources.gpu, 75, 90)
-                temp: Resources.gpuTemp
-                extra: Resources.gpuAsleep ? "Asleep (power saving)"
-                     : Resources.vramTotal > 0 ? `VRAM ${Resources.gib(Resources.vramUsed)} / ${Resources.gib(Resources.vramTotal)} GiB` : ""
-            }
-            RingCard {
-                title: "Memory"
-                glyph: 0xf035b
-                percent: root.memPct
-                ringColor: root.levelColor(root.memPct, 75, 85)
-                detail: `${Resources.gib(Resources.memUsed)} / ${Resources.gib(Resources.memTotal)} GiB`
-            }
-            RingCard {
-                title: "Disk  /"
-                glyph: 0xf02ca
-                percent: root.diskPct
-                ringColor: root.levelColor(root.diskPct, 80, 90)
-                detail: `${Resources.gib(Resources.diskUsed)} / ${Resources.gib(Resources.diskTotal)} GiB`
+            ColumnLayout {
+                id: body
+                width: parent.width
+                spacing: 12
+
+                PanelHeader {
+                    glyph: 0xf0379
+                    caption: "System"
+                    title: `Up ${root.duration(Resources.uptime)}`
+                }
+
+                HeroCard {
+                    waveStart: 0.74
+
+                    RowLayout {
+                        Layout.fillWidth: true
+
+                        CapsLabel {
+                            Layout.fillWidth: true
+                            text: "CPU load"
+                            color: Theme.heroTextDim
+                        }
+                        Chip {
+                            label: `${Resources.cpuTemp}°C`
+                            size: 13
+                            fill: root.levelColor(Resources.cpuTemp, 70, 80, Theme.heroText)
+                            ink: Theme.badgeInk
+                        }
+                    }
+                    BigText {
+                        text: `${Resources.cpu}%`
+                        color: root.levelColor(Resources.cpu, 75, 90, Theme.heroText)
+                        font.pixelSize: 52
+                    }
+                    SansText {
+                        Layout.fillWidth: true
+                        text: Resources.cpuName
+                        color: Theme.heroText
+                    }
+                    CapsLabel {
+                        text: `Load ${Resources.load}`
+                        color: Theme.heroTextDim
+                    }
+                    Sparkline {
+                        Layout.fillWidth: true
+                        values: Resources.cpuHistory
+                        color: Theme.heroText
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 12
+
+                    LoadCard {
+                        glyph: 0xf035b
+                        badgeColor: Theme.sky
+                        title: "Memory"
+                        percent: root.memPct
+                        percentColor: root.levelColor(root.memPct, 75, 85, Theme.text)
+                        detail: `${Resources.gib(Resources.memUsed)} of ${Resources.gib(Resources.memTotal)} GiB`
+                        history: Resources.memHistory
+                        lineColor: Theme.sky
+                    }
+                    LoadCard {
+                        visible: Resources.hasGpu
+                        glyph: 0xf08ae
+                        badgeColor: Theme.peach
+                        title: Resources.gpuAsleep ? "GPU" : `GPU  ·  ${Resources.gpuTemp}°C`
+                        percent: Resources.gpu
+                        percentColor: root.levelColor(Math.max(Resources.gpu - 10, Resources.gpuTemp), 80, 90, Theme.text)
+                        detail: Resources.gpuAsleep ? "Asleep to save power"
+                              : Resources.vramTotal > 0 ? `VRAM ${Resources.gib(Resources.vramUsed)} of ${Resources.gib(Resources.vramTotal)} GiB`
+                              : Resources.gpuName
+                        history: Resources.gpuHistory
+                        lineColor: Theme.peach
+                    }
+                }
+
+                PanelCard {
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+
+                        SansText {
+                            Layout.fillWidth: true
+                            text: "Disk  /"
+                        }
+                        SansText {
+                            text: `${Resources.gib(Resources.diskUsed)} of ${Resources.gib(Resources.diskTotal)} GiB`
+                            color: Theme.textDim
+                            font.weight: Font.Normal
+                        }
+                        SansText {
+                            text: `${Math.round(root.diskPct)}%`
+                            color: root.levelColor(root.diskPct, 80, 90, Theme.text)
+                        }
+                    }
+                    WavyBar {
+                        Layout.fillWidth: true
+                        value: root.diskPct / 100
+                        color: root.levelColor(root.diskPct, 80, 90)
+                    }
+                }
+
+                CapsLabel {
+                    text: "Most memory"
+                }
+                PanelCard {
+                    Repeater {
+                        model: Resources.topMemory
+
+                        RowLayout {
+                            id: app
+                            required property var modelData
+                            required property int index
+
+                            Layout.fillWidth: true
+                            spacing: 10
+
+                            IconBadge {
+                                size: 28
+                                color: [Theme.accent, Theme.sage, Theme.sky, Theme.peach, Theme.rose][app.index % 5]
+
+                                SansText {
+                                    anchors.centerIn: parent
+                                    text: app.modelData.name.charAt(0).toUpperCase()
+                                    color: Theme.badgeInk
+                                    font.weight: Font.Bold
+                                }
+                            }
+                            SansText {
+                                Layout.maximumWidth: 160
+                                text: app.modelData.name
+                            }
+                            Chip {
+                                visible: app.modelData.count > 1
+                                label: `×${app.modelData.count}`
+                                fill: Theme.surfaceHigh
+                            }
+                            Item {
+                                Layout.fillWidth: true
+                            }
+                            WavyBar {
+                                Layout.preferredWidth: 90
+                                value: app.modelData.bytes / (Resources.topMemory[0]?.bytes || 1)
+                            }
+                            SansText {
+                                Layout.preferredWidth: 72
+                                horizontalAlignment: Text.AlignRight
+                                text: root.size(app.modelData.bytes)
+                            }
+                        }
+                    }
+                }
             }
         }
     }
 
-    // Bar item: ring with the icon inside; the numbers are in the card.
+    // Bar item: ring with the icon inside; the numbers are in the panel.
     component MiniGauge: Gauge {
         id: mini
         property int glyph
-        implicitWidth: 26
-        implicitHeight: 26
+        implicitWidth: 28
+        implicitHeight: 28
 
         Text {
             anchors.centerIn: parent
             text: String.fromCodePoint(mini.glyph)
             color: Theme.text
             font.family: Theme.font
-            font.pixelSize: 12
+            font.pixelSize: 14
         }
-    }
-
-    // CPU / GPU: icon in a load ring, name, temperature with a 0–100°C bar, and the load % in a
-    // big circle that heats up with it.
-    component HeroCard: Rectangle {
-        id: hero
-        property string title
-        property string subtitle
-        property string extra
-        property int glyph
-        property int usage
-        property color usageColor
-        property int temp
-        readonly property color tempColor: temp >= 80 ? Theme.urgent : temp >= 70 ? Theme.warning : Theme.accent
-
-        implicitWidth: 300
-        implicitHeight: 140
-        radius: 12
-        color: Theme.surface
-        border.color: Theme.track
-        border.width: 1
-
-        RowLayout {
-            anchors.fill: parent
-            anchors.margins: 14
-            spacing: 14
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                spacing: 6
-
-                RowLayout {
-                    spacing: 10
-
-                    Gauge {
-                        implicitWidth: 38
-                        implicitHeight: 38
-                        thickness: 3
-                        value: hero.usage / 100
-                        color: hero.usageColor
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: String.fromCodePoint(hero.glyph)
-                            color: Theme.accent
-                            font.family: Theme.font
-                            font.pixelSize: 17
-                        }
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 0
-                        CardText {
-                            text: hero.title
-                            color: Theme.accent
-                            font.bold: true
-                            font.pixelSize: Theme.barFontSize + 1
-                        }
-                        CardText {
-                            text: hero.subtitle
-                            color: Theme.textDim
-                            font.pixelSize: Theme.barFontSize - 3
-                        }
-                    }
-                }
-
-                CardText {
-                    visible: text !== ""
-                    text: hero.extra
-                    color: Theme.textDim
-                    font.pixelSize: Theme.barFontSize - 3
-                }
-
-                Item {
-                    Layout.fillHeight: true
-                }
-
-                CardText {
-                    text: String.fromCodePoint(0xf2c9) + `  ${hero.temp}°C`
-                    color: hero.tempColor
-                }
-                Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: 4
-                    radius: 2
-                    color: Theme.track
-
-                    Rectangle {
-                        width: parent.width * Math.min(1, hero.temp / 100)
-                        height: parent.height
-                        radius: parent.radius
-                        color: hero.tempColor
-                        Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
-                    }
-                }
-            }
-
-            ColumnLayout {
-                spacing: 4
-                Layout.alignment: Qt.AlignVCenter
-
-                CardText {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: "Usage"
-                    color: Theme.textDim
-                    font.pixelSize: Theme.barFontSize - 3
-                }
-                Rectangle {
-                    implicitWidth: 72
-                    implicitHeight: 72
-                    radius: 36
-                    color: hero.usageColor
-                    Behavior on color { ColorAnimation { duration: 300 } }
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: `${hero.usage}%`
-                        color: Theme.accentText
-                        font.family: Theme.font
-                        font.pixelSize: Theme.barFontSize + 5
-                        font.bold: true
-                    }
-                }
-            }
-        }
-    }
-
-    // Memory / disk: big ring with the percentage inside, label and used/total beside it.
-    component RingCard: Rectangle {
-        id: ring
-        property string title
-        property string detail
-        property int glyph
-        property real percent
-        property color ringColor
-
-        implicitWidth: 300
-        implicitHeight: 120
-        radius: 12
-        color: Theme.surface
-        border.color: Theme.track
-        border.width: 1
-
-        RowLayout {
-            anchors.fill: parent
-            anchors.margins: 14
-            spacing: 16
-
-            Gauge {
-                implicitWidth: 92
-                implicitHeight: 92
-                thickness: 8
-                value: ring.percent / 100
-                color: ring.ringColor
-
-                ColumnLayout {
-                    anchors.centerIn: parent
-                    spacing: -2
-                    Text {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: `${Math.round(ring.percent)}%`
-                        color: Theme.text
-                        font.family: Theme.font
-                        font.pixelSize: Theme.barFontSize + 3
-                        font.bold: true
-                    }
-                    Text {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: "Used"
-                        color: Theme.textDim
-                        font.family: Theme.font
-                        font.pixelSize: Theme.barFontSize - 4
-                    }
-                }
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 4
-                CardText {
-                    text: String.fromCodePoint(ring.glyph) + `  ${ring.title}`
-                    color: Theme.accent
-                    font.bold: true
-                    font.pixelSize: Theme.barFontSize + 1
-                }
-                CardText {
-                    text: ring.detail
-                    color: Theme.text
-                    font.pixelSize: Theme.barFontSize - 2
-                }
-            }
-        }
-    }
-
-    component CardText: Text {
-        Layout.fillWidth: true
-        elide: Text.ElideRight
-        color: Theme.text
-        font.family: Theme.font
-        font.pixelSize: Theme.barFontSize - 1
     }
 }

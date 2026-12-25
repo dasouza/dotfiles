@@ -10,7 +10,7 @@ import qs
 // right-click toggles Bluetooth.
 RowLayout {
     id: root
-    spacing: 10
+    spacing: Theme.barSpacing
 
     readonly property var wired: Networking.devices.values.find(d => d.type === DeviceType.Wired) ?? null
     readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
@@ -18,10 +18,15 @@ RowLayout {
     readonly property var bluetooth: Bluetooth.defaultAdapter
 
     component Icon: Text {
+        id: icon
         property var action: null
+        property bool active: false // its panel is open
         font.family: Theme.font
-        font.pixelSize: Theme.barFontSize
+        font.pixelSize: Theme.barIconSize
 
+        BarPill {
+            active: icon.active
+        }
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
@@ -34,6 +39,7 @@ RowLayout {
     // Hovering shows the connection, link speed, live traffic and addresses (EthernetCard).
     Icon {
         id: ethernet
+        active: ethPopup.open
         visible: root.wired?.hasLink ?? false
         text: String.fromCodePoint(root.wired?.connected ? 0xef09 : 0xf1616)
         color: ethPopup.open ? Theme.accent : root.wired?.connected ? Theme.text : Theme.textDim
@@ -55,6 +61,7 @@ RowLayout {
     // Hovering shows the network, signal, band, link speed, live traffic and addresses (WifiCard).
     Icon {
         id: wifiIcon
+        active: wifiPopup.open || picker.open
         visible: root.wifi !== null
         text: String.fromCodePoint(!Networking.wifiEnabled ? 0xf092e
             : !root.wifiNetwork ? 0xf0923
@@ -86,6 +93,7 @@ RowLayout {
     // Hovering shows the paired devices with their battery (BluetoothCard).
     Icon {
         id: btIcon
+        active: btPopup.open
         visible: root.bluetooth !== null
         readonly property bool connected: root.bluetooth?.devices.values.some(d => d.connected) ?? false
         text: String.fromCodePoint(!root.bluetooth?.enabled ? 0xf00b2 : connected ? 0xf00b1 : 0xf00af)

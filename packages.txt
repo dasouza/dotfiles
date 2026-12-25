@@ -48,4 +48,5 @@ kwallet-pam
 
 # Fonts and cursor
 ttf-jetbrains-mono-nerd
+adwaita-fonts
 breeze

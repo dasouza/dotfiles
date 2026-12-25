@@ -22,6 +22,20 @@ Singleton {
     property real diskUsed: 0
     property real diskTotal: 0
 
+    // Last two minutes, oldest first, for the graphs (%).
+    property var cpuHistory: []
+    property var gpuHistory: []
+    property var memHistory: []
+    function record(history, value) {
+        return [...history.slice(-59), value];
+    }
+
+    // Only read while the performance panel is open (it sets `detailed`).
+    property bool detailed: false
+    property int uptime: 0      // seconds
+    property string load: ""   // 1, 5 and 15 minute averages
+    property var topMemory: []  // [{ name, count, bytes }], biggest first
+
     property var sensors: ({})
     readonly property bool hasGpu: sensors.gpu !== undefined
     readonly property bool nvidia: sensors.gpuDriver === "nvidia"
@@ -142,11 +156,58 @@ Singleton {
         repeat: true
         triggeredOnStart: true
         onTriggered: {
+            if (root.memTotal > 0) {
+                root.cpuHistory = root.record(root.cpuHistory, root.cpu);
+                root.gpuHistory = root.record(root.gpuHistory, root.gpu);
+                root.memHistory = root.record(root.memHistory, 100 * root.memUsed / root.memTotal);
+            }
             stat.reload();
             meminfo.reload();
             for (const f of [cpuTempFile, gpuBusyFile, gpuTempFile, vramUsedFile, nvidiaPowerFile])
                 if (f.path)
                     f.reload();
+        }
+    }
+
+    FileView {
+        id: uptimeFile
+        path: "/proc/uptime"
+        onLoaded: root.uptime = Math.floor(Number(text().split(" ")[0]))
+    }
+    FileView {
+        id: loadFile
+        path: "/proc/loadavg"
+        onLoaded: root.load = text().split(" ").slice(0, 3).join("  ·  ")
+    }
+    // Resident memory added up per program name. Memory shared between processes counts more than
+    // once, so multi-process apps come out somewhat high.
+    Process {
+        id: ps
+        command: ["ps", "-eo", "rss=,comm="]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const apps = {};
+                for (const line of text.trim().split("\n")) {
+                    const m = line.trim().match(/^(\d+)\s+(.+)$/);
+                    if (!m)
+                        continue;
+                    const app = apps[m[2]] ?? (apps[m[2]] = { name: m[2], count: 0, bytes: 0 });
+                    app.count++;
+                    app.bytes += Number(m[1]) * 1024;
+                }
+                root.topMemory = Object.values(apps).sort((a, b) => b.bytes - a.bytes).slice(0, 5);
+            }
+        }
+    }
+    Timer {
+        interval: 3000
+        running: root.detailed
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            uptimeFile.reload();
+            loadFile.reload();
+            ps.running = true;
         }
     }
 

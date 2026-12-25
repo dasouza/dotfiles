@@ -12,8 +12,8 @@ Item {
     readonly property string appId: toplevel?.wayland?.appId || toplevel?.lastIpcObject?.class || ""
     readonly property bool alert: (toplevel?.urgent ?? false) || /\d+ new item/.test(toplevel?.title ?? "")
 
-    implicitWidth: 18
-    implicitHeight: 18
+    implicitWidth: 20
+    implicitHeight: 20
 
     IconImage {
         anchors.fill: parent

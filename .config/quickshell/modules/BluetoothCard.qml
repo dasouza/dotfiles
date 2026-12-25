@@ -4,9 +4,8 @@ import Quickshell
 import Quickshell.Bluetooth
 import qs
 
-// Hover card for the Bluetooth icon, in the style of the Wi-Fi card: adapter and an on/off
-// switch, then the paired devices (connected first) with their battery where they report one.
-// Clicking a device connects or disconnects it.
+// Panel for the Bluetooth icon: state and an on/off button, then the paired devices (connected
+// first) with their battery where they report one. Clicking a device connects or disconnects it.
 HoverPopup {
     id: popup
 
@@ -35,78 +34,50 @@ HoverPopup {
         return battery <= 0.15 ? Theme.urgent : battery <= 0.3 ? Theme.warning : Theme.good;
     }
 
-    Rectangle {
-        implicitWidth: 360
-        implicitHeight: body.implicitHeight + 28
-        radius: 12
-        color: Theme.surface
-        border.color: Theme.track
-        border.width: 1
+    Item {
+        implicitWidth: 400
+        implicitHeight: body.implicitHeight
 
         ColumnLayout {
             id: body
-            anchors.fill: parent
-            anchors.margins: 14
+            width: parent.width
             spacing: 12
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 10
+            PanelHeader {
+                glyph: !popup.btOn ? 0xf00b2 : popup.connectedCount > 0 ? 0xf00b1 : 0xf00af
+                badgeColor: Theme.sky
+                caption: "Bluetooth"
+                title: popup.adapter?.name ?? ""
 
-                Gauge {
-                    implicitWidth: 40
-                    implicitHeight: 40
-                    thickness: 3
-                    sweep: 360
-                    value: popup.connectedCount > 0 ? 1 : 0
-                    color: Theme.accent
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: String.fromCodePoint(!popup.btOn ? 0xf00b2 : popup.connectedCount > 0 ? 0xf00b1 : 0xf00af)
-                        color: popup.btOn ? Theme.accent : Theme.textDim
-                        font.family: Theme.font
-                        font.pixelSize: 17
-                    }
-                }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 0
-
-                    Text {
-                        Layout.fillWidth: true
-                        elide: Text.ElideRight
-                        text: "Bluetooth"
-                        color: Theme.accent
-                        font.family: Theme.font
-                        font.pixelSize: Theme.barFontSize + 1
-                        font.bold: true
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        elide: Text.ElideRight
-                        text: !popup.btOn ? "Off"
-                            : popup.connectedCount === 1 ? "1 device connected"
-                            : popup.connectedCount > 1 ? `${popup.connectedCount} devices connected`
-                            : popup.adapter?.discovering ? "On  ·  searching…" : "On  ·  nothing connected"
-                        color: Theme.textDim
-                        font.family: Theme.font
-                        font.pixelSize: Theme.barFontSize - 3
-                    }
-                }
                 PillButton {
-                    glyph: popup.btOn ? 0xf00af : 0xf00b2
-                    label: popup.btOn ? "On" : "Off"
-                    active: popup.btOn
+                    glyph: popup.btOn ? 0xf00b2 : 0xf00af
+                    label: popup.btOn ? "Turn off" : "Turn on"
+                    active: !popup.btOn
                     onClicked: popup.adapter.enabled = !popup.adapter.enabled
                 }
             }
 
+            Headline {
+                lead: popup.connectedCount > 0 ? "Connected" : "Bluetooth"
+                value: !popup.btOn ? "Off" : popup.connectedCount > 0 ? String(popup.connectedCount) : "On"
+                valueColor: popup.btOn ? Theme.accent : Theme.urgent
+                note: !popup.btOn ? "Turn it on to connect your devices"
+                    : popup.devices.length === 0 ? "No paired devices"
+                    : popup.adapter?.discovering ? "Searching…"
+                    : popup.connectedCount > 0 ? popup.devices.filter(d => d.connected).map(d => d.name).join(", ")
+                    : "Nothing connected"
+            }
+
             // Paired devices.
+            CapsLabel {
+                visible: deviceList.visible
+                text: "Devices"
+            }
             ColumnLayout {
+                id: deviceList
                 visible: popup.btOn && popup.devices.length > 0
                 Layout.fillWidth: true
-                spacing: 4
+                spacing: 8
 
                 Repeater {
                     model: ScriptModel {
@@ -120,11 +91,9 @@ HoverPopup {
                                                      || modelData.state === BluetoothDeviceState.Disconnecting
 
                         Layout.fillWidth: true
-                        implicitHeight: rowContent.implicitHeight + 16
-                        radius: 8
-                        color: modelData.connected || rowHover.hovered ? Theme.background : "transparent"
-                        border.color: modelData.connected ? Theme.accent : Theme.track
-                        border.width: modelData.connected || rowHover.hovered ? 1 : 0
+                        implicitHeight: rowContent.implicitHeight + 20
+                        radius: 18
+                        color: rowHover.hovered ? Theme.surfaceHigh : Theme.surface
 
                         HoverHandler {
                             id: rowHover
@@ -144,93 +113,60 @@ HoverPopup {
                         RowLayout {
                             id: rowContent
                             anchors.fill: parent
-                            anchors.margins: 8
-                            anchors.leftMargin: 10
-                            anchors.rightMargin: 10
-                            spacing: 10
+                            anchors.margins: 10
+                            anchors.rightMargin: 14
+                            spacing: 12
 
-                            Text {
-                                text: String.fromCodePoint(popup.deviceGlyph(row.modelData.icon ?? ""))
-                                color: row.modelData.connected ? Theme.accent : Theme.textDim
-                                font.family: Theme.font
-                                font.pixelSize: Theme.barFontSize + 2
+                            IconBadge {
+                                glyph: popup.deviceGlyph(row.modelData.icon ?? "")
+                                size: 38
+                                lobes: row.modelData.connected ? 8 : 0
+                                color: row.modelData.connected ? Theme.accent : Theme.track
+                                ink: row.modelData.connected ? Theme.badgeInk : Theme.text
                             }
                             ColumnLayout {
                                 Layout.fillWidth: true
-                                spacing: 0
+                                spacing: 1
 
-                                Text {
+                                SansText {
                                     Layout.fillWidth: true
-                                    elide: Text.ElideRight
                                     text: row.modelData.name
-                                    color: Theme.text
-                                    font.family: Theme.font
-                                    font.pixelSize: Theme.fontSize
-                                    font.bold: row.modelData.connected
                                 }
-                                Text {
+                                CapsLabel {
                                     text: row.modelData.state === BluetoothDeviceState.Connecting ? "Connecting…"
                                         : row.modelData.state === BluetoothDeviceState.Disconnecting ? "Disconnecting…"
-                                        : row.modelData.connected ? "Connected" : "Paired  ·  click to connect"
+                                        : row.modelData.connected ? "Connected" : "Paired"
                                     color: row.modelData.connected ? Theme.accent : Theme.textDim
-                                    font.family: Theme.font
-                                    font.pixelSize: Theme.fontSize - 3
                                 }
                             }
-
-                            // Battery: small bar + percentage.
-                            RowLayout {
+                            WavyBar {
+                                visible: batteryText.visible
+                                Layout.preferredWidth: 60
+                                value: row.modelData.battery
+                                color: popup.levelColor(row.modelData.battery)
+                            }
+                            SansText {
+                                id: batteryText
                                 visible: row.modelData.connected && row.modelData.batteryAvailable
-                                spacing: 6
-
-                                Rectangle {
-                                    implicitWidth: 34
-                                    implicitHeight: 6
-                                    radius: 3
-                                    color: Theme.track
-
-                                    Rectangle {
-                                        width: parent.width * Math.max(0, Math.min(1, row.modelData.battery))
-                                        height: parent.height
-                                        radius: parent.radius
-                                        color: popup.levelColor(row.modelData.battery)
-                                    }
-                                }
-                                Text {
-                                    text: `${Math.round(row.modelData.battery * 100)}%`
-                                    color: popup.levelColor(row.modelData.battery)
-                                    font.family: Theme.font
-                                    font.pixelSize: Theme.fontSize - 2
-                                    font.bold: true
-                                }
+                                text: `${Math.round(row.modelData.battery * 100)}%`
+                                color: popup.levelColor(row.modelData.battery)
                             }
                         }
                     }
                 }
             }
 
-            // Empty state.
-            Text {
-                visible: !popup.btOn || popup.devices.length === 0
-                Layout.fillWidth: true
-                Layout.topMargin: 4
-                Layout.bottomMargin: 4
-                horizontalAlignment: Text.AlignHCenter
-                text: popup.btOn ? "No paired devices" : "Bluetooth is off"
-                color: Theme.textDim
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSize
-            }
-
             RowLayout {
                 Layout.fillWidth: true
 
-                Item {
+                CapsLabel {
                     Layout.fillWidth: true
+                    text: "Click a device to connect or disconnect"
+                    font.capitalization: Font.MixedCase
                 }
                 PillButton {
                     glyph: 0xf0493
-                    label: "Bluetooth settings"
+                    label: "Settings"
                     onClicked: Quickshell.execDetached(["blueman-manager"])
                 }
             }

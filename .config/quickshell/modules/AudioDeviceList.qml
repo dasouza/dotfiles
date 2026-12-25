@@ -5,7 +5,7 @@ import Quickshell.Services.Pipewire
 import qs
 import qs.services
 
-// Output or input devices to choose from; the one in use is outlined. Click to switch.
+// Output or input devices to choose from; the one in use is highlighted. Click to switch.
 ColumnLayout {
     id: list
 
@@ -26,10 +26,8 @@ ColumnLayout {
 
             Layout.fillWidth: true
             implicitHeight: rowContent.implicitHeight + 12
-            radius: 8
-            color: selected || rowHover.hovered ? Theme.background : "transparent"
-            border.color: selected ? Theme.accent : Theme.track
-            border.width: selected || rowHover.hovered ? 1 : 0
+            radius: 14
+            color: selected || rowHover.hovered ? Theme.surfaceHigh : "transparent"
 
             HoverHandler {
                 id: rowHover
@@ -62,9 +60,9 @@ ColumnLayout {
                         elide: Text.ElideRight
                         text: Audio.deviceName(row.modelData)
                         color: Theme.text
-                        font.family: Theme.font
-                        font.pixelSize: Theme.fontSize
-                        font.bold: row.selected
+                        font.family: Theme.sans
+                        font.pixelSize: 14
+                        font.weight: row.selected ? Font.Bold : Font.Medium
                     }
                     Text {
                         Layout.fillWidth: true

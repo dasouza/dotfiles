@@ -5,10 +5,8 @@ import Quickshell.Io
 import Quickshell.Networking
 import qs
 
-// Hover card for the Wi-Fi icon, in the style of the performance and battery cards: signal ring
-// and network name, band / channel / link speed tiles, live traffic with a small graph, and the
-// addresses. Off or disconnected, it only says so.
-// (Inline components fail to load in some modules here, so it's built from plain items.)
+// Panel for the Wi-Fi icon: network name and signal, live traffic with a small graph, band /
+// channel / link speed, and the addresses. Off or disconnected, it only says so.
 HoverPopup {
     id: popup
 
@@ -57,88 +55,36 @@ HoverPopup {
         onTriggered: infoQuery.running = true
     }
 
-    Rectangle {
-        implicitWidth: 400
-        implicitHeight: body.implicitHeight + 28
-        radius: 12
-        color: Theme.surface
-        border.color: Theme.track
-        border.width: 1
+    Item {
+        implicitWidth: 420
+        implicitHeight: body.implicitHeight
 
         ColumnLayout {
             id: body
-            anchors.fill: parent
-            anchors.margins: 14
+            width: parent.width
             spacing: 12
 
-            // Signal ring with the Wi-Fi icon, network name and security, big signal %.
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 10
+            PanelHeader {
+                glyph: !Networking.wifiEnabled ? 0xf092e
+                     : !popup.connected ? 0xf0923 : popup.signalGlyph(popup.network.signalStrength)
+                badgeColor: Theme.sage
+                caption: "Network"
+                title: popup.connected ? ["Connected", popup.generation || "Wi-Fi"].join("  ·  ") : "Wi-Fi"
+            }
 
-                Gauge {
-                    implicitWidth: 40
-                    implicitHeight: 40
-                    thickness: 3
-                    value: popup.connected ? popup.signal / 100 : 0
-                    color: popup.signalColor
+            Headline {
+                lead: popup.connected ? popup.network.name : "Wi-Fi"
+                value: !Networking.wifiEnabled ? "Off" : popup.connected ? `${popup.signal}%` : "No network"
+                valueColor: !Networking.wifiEnabled ? Theme.urgent : popup.connected ? popup.signalColor : Theme.textDim
+                note: popup.connected ? (popup.info.security || "Open network")
+                    : Networking.wifiEnabled ? "Click the icon to choose a network" : "Click the icon to turn it on"
+                side: popup.connected && popup.info.dbm !== undefined ? `${popup.info.dbm} dBm` : ""
+            }
 
-                    Text {
-                        anchors.centerIn: parent
-                        text: String.fromCodePoint(!Networking.wifiEnabled ? 0xf092e
-                            : !popup.connected ? 0xf0923 : popup.signalGlyph(popup.network.signalStrength))
-                        color: Networking.wifiEnabled ? Theme.accent : Theme.urgent
-                        font.family: Theme.font
-                        font.pixelSize: 17
-                    }
-                }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 0
-
-                    Text {
-                        Layout.fillWidth: true
-                        elide: Text.ElideRight
-                        text: popup.connected ? popup.network.name : "Wi-Fi"
-                        color: Theme.accent
-                        font.family: Theme.font
-                        font.pixelSize: Theme.barFontSize + 1
-                        font.bold: true
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        elide: Text.ElideRight
-                        text: !Networking.wifiEnabled ? "Off · click to turn on"
-                            : !popup.connected ? "Not connected · click to choose a network"
-                            : [String.fromCodePoint(popup.info.security ? 0xf033e : 0xf0fc6) + " " + (popup.info.security || "Open"),
-                               popup.generation].filter(s => s).join("  ·  ")
-                        color: Theme.textDim
-                        font.family: Theme.font
-                        font.pixelSize: Theme.barFontSize - 3
-                    }
-                }
-                ColumnLayout {
-                    visible: popup.connected
-                    spacing: -2
-
-                    Text {
-                        Layout.alignment: Qt.AlignRight
-                        text: `${popup.signal}%`
-                        color: popup.signalColor
-                        font.family: Theme.font
-                        font.pixelSize: Theme.barFontSize + 9
-                        font.bold: true
-                        Behavior on color { ColorAnimation { duration: 300 } }
-                    }
-                    Text {
-                        Layout.alignment: Qt.AlignRight
-                        visible: popup.info.dbm !== undefined
-                        text: `${popup.info.dbm} dBm`
-                        color: Theme.textDim
-                        font.family: Theme.font
-                        font.pixelSize: Theme.barFontSize - 4
-                    }
-                }
+            TrafficGraph {
+                visible: popup.connected
+                iface: popup.iface
+                active: popup.open && popup.connected
             }
 
             // Band, channel and link speed.
@@ -148,7 +94,6 @@ HoverPopup {
                 spacing: 8
 
                 StatTile {
-                    glyph: 0xf05a9
                     label: "Band"
                     value: popup.band
                 }
@@ -159,45 +104,20 @@ HoverPopup {
                     value: !popup.info.chan ? "—" : popup.info.width ? `${popup.info.chan} · ${popup.info.width} MHz` : popup.info.chan
                 }
                 StatTile {
-                    glyph: 0xf04c5
                     label: "Link"
                     value: popup.info.rx ? `${Math.round(Number(popup.info.rx))} Mb/s` : "—"
                 }
             }
 
-            TrafficGraph {
-                visible: popup.connected
-                iface: popup.iface
-                active: popup.open && popup.connected
-            }
-
-            // Addresses: label column and value column.
-            GridLayout {
-                visible: popup.connected
-                Layout.fillWidth: true
-                columns: 2
-                columnSpacing: 14
-                rowSpacing: 3
-
-                Repeater {
-                    model: [
-                        ["IP", popup.info.ip],
-                        ["Gateway", popup.info.gateway],
-                        ["DNS", popup.info.dns],
-                        ["MAC", popup.info.mac],
-                        ["Interface", popup.iface]
-                    ].filter(r => r[1]).reduce((cells, r) => cells.concat([{ label: true, text: r[0] }, { label: false, text: r[1].split(" | ").join(", ") }]), [])
-
-                    Text {
-                        required property var modelData
-                        Layout.fillWidth: !modelData.label
-                        elide: Text.ElideRight
-                        text: modelData.text
-                        color: modelData.label ? Theme.textDim : Theme.text
-                        font.family: Theme.font
-                        font.pixelSize: Theme.barFontSize - 3
-                    }
-                }
+            InfoRows {
+                visible: popup.connected && shown.length > 0
+                rows: [
+                    ["IP", popup.info.ip],
+                    ["Gateway", popup.info.gateway],
+                    ["DNS", popup.info.dns],
+                    ["MAC", popup.info.mac],
+                    ["Interface", popup.iface]
+                ]
             }
         }
     }

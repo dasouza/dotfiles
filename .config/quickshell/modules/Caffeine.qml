@@ -16,8 +16,11 @@ Text {
     text: String.fromCodePoint(active ? 0xf06e8 : 0xf06e9)
     color: active ? Theme.accent : Theme.text
     font.family: Theme.font
-    font.pixelSize: Theme.barFontSize
+    font.pixelSize: Theme.barIconSize
 
+    BarPill {
+        active: root.active
+    }
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor

@@ -5,11 +5,11 @@ import Quickshell.Io
 import Quickshell.Services.UPower
 import qs
 
-// Laptop battery: icon + percentage, hidden on machines without one. Hovering opens a card in the
-// style of the performance card: charge ring and bar (with the charge limit marked), time left,
+// Laptop battery: icon + percentage, hidden on machines without one. Hovering opens a panel:
+// charge percentage and bar (with the charge limit marked), time left,
 // power draw, health, and, where the firmware supports it, 80% / 100% buttons for the charge limit.
 // (UPower's displayDevice combines all laptop batteries; mice and headsets are separate devices.)
-Text {
+BarItem {
     id: root
 
     readonly property var dev: UPower.displayDevice
@@ -104,12 +104,13 @@ Text {
 
     visible: dev?.isLaptopBattery ?? false
     // battery-10 … battery-90 are consecutive code points; battery (full) and battery-charging aren't
-    text: String.fromCodePoint(charging ? 0xf0084 : pct >= 95 ? 0xf0079 : 0xf007a + Math.max(0, Math.floor(pct / 10) - 1))
-          + ` ${pct}%`
+    glyph: charging ? 0xf0084 : pct >= 95 ? 0xf0079 : 0xf007a + Math.max(0, Math.floor(pct / 10) - 1)
+    label: `${pct}%`
     color: charging || full ? Theme.good : pct <= 15 ? Theme.urgent : pct <= 30 ? Theme.warning : Theme.text
-    font.family: Theme.font
-    font.pixelSize: Theme.barFontSize
 
+    BarPill {
+        active: popup.open
+    }
     HoverHandler {
         id: hover
     }
@@ -124,212 +125,138 @@ Text {
             root.refresh();
         }
 
-        Rectangle {
-            implicitWidth: 320
-            implicitHeight: body.implicitHeight + 28
-            radius: 12
-            color: Theme.surface
-            border.color: Theme.track
-            border.width: 1
+        Item {
+            implicitWidth: 400
+            implicitHeight: body.implicitHeight
 
             ColumnLayout {
                 id: body
-                anchors.fill: parent
-                anchors.margins: 14
+                width: parent.width
                 spacing: 12
 
-                // Ring with the battery icon, name and status, big percentage.
-                RowLayout {
-                    spacing: 10
-
-                    Gauge {
-                        implicitWidth: 38
-                        implicitHeight: 38
-                        thickness: 3
-                        value: root.pct / 100
-                        color: root.levelColor
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: String.fromCodePoint(root.charging && !root.held ? 0xf0084 : 0xf0079)
-                            color: Theme.accent
-                            font.family: Theme.font
-                            font.pixelSize: 17
-                        }
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 0
-                        Text {
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                            font.family: Theme.font
-                            text: "Battery"
-                            color: Theme.accent
-                            font.bold: true
-                            font.pixelSize: Theme.barFontSize + 1
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                            font.family: Theme.font
-                            text: root.statusText
-                            color: Theme.textDim
-                            font.pixelSize: Theme.barFontSize - 3
-                        }
-                    }
-                    Text {
-                        text: `${root.pct}%`
-                        color: root.levelColor
-                        font.family: Theme.font
-                        font.pixelSize: Theme.barFontSize + 9
-                        font.bold: true
-                        Behavior on color { ColorAnimation { duration: 300 } }
-                    }
+                PanelHeader {
+                    glyph: root.charging && !root.held ? 0xf0084 : 0xf0079
+                    badgeColor: Theme.sage
+                    caption: "Battery"
+                    title: root.statusText
                 }
 
-                // Charge bar; the tick marks where charging stops when the limit is below 100%.
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 5
+                HeroCard {
+                    id: hero
+                    // Amber is the card's own color here, so a normal level uses its text color.
+                    readonly property color level: root.levelColor === Theme.accent ? Theme.heroText : root.levelColor
 
-                    Item {
-                        Layout.fillWidth: true
-                        implicitHeight: 14
-
-                        Rectangle {
-                            id: track
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width
-                            height: 8
-                            radius: 4
-                            color: Theme.track
-
-                            Rectangle {
-                                id: fill
-                                width: Math.max(height, parent.width * Math.min(1, root.pct / 100))
-                                height: parent.height
-                                radius: parent.radius
-                                color: root.levelColor
-                                Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
-                                Behavior on color { ColorAnimation { duration: 300 } }
-
-                                // Slow pulse while charging.
-                                SequentialAnimation on opacity {
-                                    running: popup.open && root.charging && !root.held
-                                    loops: Animation.Infinite
-                                    onStopped: fill.opacity = 1
-                                    NumberAnimation { to: 0.55; duration: 900; easing.type: Easing.InOutSine }
-                                    NumberAnimation { to: 1; duration: 900; easing.type: Easing.InOutSine }
-                                }
-                            }
-                        }
-                        Rectangle {
-                            visible: root.limit > 0 && root.limit < 100
-                            x: track.width * root.limit / 100 - width / 2
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 3
-                            height: parent.height
-                            radius: 1.5
-                            color: Theme.text
-                        }
-                    }
                     RowLayout {
                         Layout.fillWidth: true
-                        Text {
+
+                        CapsLabel {
                             Layout.fillWidth: true
-                            elide: Text.ElideRight
-                            font.family: Theme.font
-                            text: root.dev?.energyCapacity > 0
-                                ? `${root.dev.energy.toFixed(1)} / ${root.dev.energyCapacity.toFixed(1)} Wh` : ""
-                            color: Theme.textDim
-                            font.pixelSize: Theme.barFontSize - 3
+                            text: "Charge"
+                            color: Theme.heroTextDim
                         }
-                        Text {
+                        CapsLabel {
                             visible: root.limit > 0 && root.limit < 100
                             text: `Limit ${root.limit}%`
-                            color: Theme.textDim
-                            font.family: Theme.font
-                            font.pixelSize: Theme.barFontSize - 3
+                            color: Theme.heroTextDim
                         }
+                    }
+                    BigText {
+                        text: `${root.pct}%`
+                        color: hero.level
+                        font.pixelSize: 52
+                    }
+
+                    // The tick marks where charging stops when the limit is below 100%.
+                    ThickSlider {
+                        id: charge
+                        Layout.fillWidth: true
+                        enabled: false
+                        value: root.pct / 100
+                        fill: hero.level
+                        trackColor: Qt.alpha(Theme.badgeInk, 0.45)
+
+                        Rectangle {
+                            visible: root.limit > 0 && root.limit < 100
+                            x: charge.width * root.limit / 100 - width / 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 3
+                            height: parent.height - 16
+                            radius: 1.5
+                            color: root.pct >= root.limit ? Theme.container : Theme.heroText
+                        }
+
+                        // Slow pulse while charging.
+                        SequentialAnimation on opacity {
+                            running: popup.open && root.charging && !root.held
+                            loops: Animation.Infinite
+                            onStopped: charge.opacity = 1
+                            NumberAnimation { to: 0.6; duration: 900; easing.type: Easing.InOutSine }
+                            NumberAnimation { to: 1; duration: 900; easing.type: Easing.InOutSine }
+                        }
+                    }
+                    CapsLabel {
+                        visible: root.dev?.energyCapacity > 0
+                        text: visible ? `${root.dev.energy.toFixed(1)} of ${root.dev.energyCapacity.toFixed(1)} Wh` : ""
+                        color: Theme.heroTextDim
+                        font.capitalization: Font.MixedCase
                     }
                 }
 
-                // Time, power and health tiles.
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
 
                     StatTile {
-                        glyph: 0xf0150
                         label: root.timeLabel
                         value: root.timeText
                     }
                     StatTile {
-                        glyph: 0xf140b
                         label: root.charging && !root.held ? "Charging" : "Draw"
                         value: Math.abs(root.dev?.changeRate ?? 0) > 0.05 ? `${Math.abs(root.dev.changeRate).toFixed(1)} W` : "—"
                     }
                     StatTile {
-                        glyph: 0xf02d1
                         label: root.cycles > 0 ? `Health · ${root.cycles} cyc` : "Health"
                         value: root.health > 0 ? `${Math.min(100, root.health).toFixed(0)}%` : "—"
                     }
                 }
 
-                // Charge limit buttons.
-                Rectangle {
+                PanelCard {
                     visible: root.limit > 0
-                    Layout.fillWidth: true
-                    implicitHeight: 1
-                    color: Theme.track
-                }
-                RowLayout {
-                    visible: root.limit > 0
-                    Layout.fillWidth: true
-                    spacing: 6
 
-                    ColumnLayout {
+                    RowLayout {
                         Layout.fillWidth: true
-                        spacing: 0
-                        Text {
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                            color: Theme.text
-                            font.family: Theme.font
-                            text: "Charge limit"
-                            font.bold: true
-                            font.pixelSize: Theme.barFontSize - 2
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                            font.family: Theme.font
-                            text: root.limit >= 100 ? "Back to 80% at reboot" : "Slows battery wear"
-                            color: Theme.textDim
-                            font.pixelSize: Theme.barFontSize - 4
-                        }
-                    }
-                    PillButton {
-                        label: "80%"
-                        active: root.limit === 80
-                        onClicked: root.chargeTo(80)
-                    }
-                    PillButton {
-                        label: "100%"
-                        active: root.limit === 100
-                        onClicked: root.chargeTo(100)
-                    }
-                }
+                        spacing: 6
 
-                Text {
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    font.family: Theme.font
-                    visible: root.limitFailed
-                    text: "Couldn't change it (needs passwordless sudo)"
-                    color: Theme.urgent
-                    font.pixelSize: Theme.barFontSize - 3
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 1
+
+                            SansText {
+                                Layout.fillWidth: true
+                                text: "Charge limit"
+                            }
+                            SansText {
+                                Layout.fillWidth: true
+                                text: root.limitFailed ? "Couldn't change it (needs passwordless sudo)"
+                                    : root.limit >= 100 ? "Back to 80% at reboot" : "Slows battery wear"
+                                color: root.limitFailed ? Theme.urgent : Theme.textDim
+                                font.pixelSize: 12
+                                font.weight: Font.Normal
+                            }
+                        }
+                        PillButton {
+                            label: "80%"
+                            active: root.limit === 80
+                            fill: Theme.surfaceHigh
+                            onClicked: root.chargeTo(80)
+                        }
+                        PillButton {
+                            label: "100%"
+                            active: root.limit === 100
+                            fill: Theme.surfaceHigh
+                            onClicked: root.chargeTo(100)
+                        }
+                    }
                 }
             }
         }

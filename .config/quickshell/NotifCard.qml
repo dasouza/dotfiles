@@ -53,10 +53,10 @@ Item {
         id: bg
         width: card.width
         height: card.height
-        radius: 14
+        radius: 20
         color: card.inCenter ? Theme.surface : Theme.background
-        border.width: card.critical || !card.inCenter ? 2 : 1
-        border.color: card.critical ? Theme.urgent : card.inCenter ? Theme.track : Theme.accent
+        border.width: card.critical ? 2 : card.inCenter ? 0 : 1
+        border.color: card.critical ? Theme.urgent : Theme.track
         opacity: 1 - Math.min(0.7, Math.abs(x) / card.width)
 
         // Past 35% of the width it flies off and is dismissed; otherwise it springs back.
@@ -191,12 +191,12 @@ Item {
                         text: card.entry.summary || card.entry.appName
                         elide: Text.ElideRight
                         color: card.critical ? Theme.urgent : Theme.text
-                        font.family: Theme.font
-                        font.pixelSize: Theme.fontSize
-                        font.bold: true
+                        font.family: Theme.sans
+                        font.pixelSize: 14
+                        font.weight: Font.Bold
                     }
                     Text {
-                        text: `• ${Notifs.age(card.entry.time)}`
+                        text: Notifs.age(card.entry.time)
                         color: Theme.textDim
                         font.family: Theme.font
                         font.pixelSize: Theme.fontSize - 2
@@ -232,8 +232,8 @@ Item {
                     elide: Text.ElideRight
                     color: card.entry.urgency === NotificationUrgency.Low ? Theme.textDim : Theme.text
                     linkColor: Theme.accent
-                    font.family: Theme.font
-                    font.pixelSize: Theme.fontSize - 1
+                    font.family: Theme.sans
+                    font.pixelSize: 13
                     onLinkActivated: link => Qt.openUrlExternally(link)
                 }
 
@@ -250,8 +250,8 @@ Item {
                             id: action
                             required property var modelData
                             implicitWidth: actionLabel.implicitWidth + 20
-                            implicitHeight: 26
-                            radius: 8
+                            implicitHeight: 28
+                            radius: 14
                             color: actionMouse.containsMouse ? Theme.accent : Theme.track
 
                             Text {

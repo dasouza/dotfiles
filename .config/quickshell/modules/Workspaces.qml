@@ -59,7 +59,7 @@ Item {
         onTriggered: Hyprland.refreshMonitors()
     }
 
-    implicitWidth: row.implicitWidth
+    implicitWidth: row.implicitWidth + 6
     implicitHeight: Theme.barHeight
 
     // Scroll steps one workspace per wheel notch (touchpad deltas add up to a notch first).
@@ -105,17 +105,26 @@ Item {
     }
 
     Rectangle {
+        anchors.fill: parent
+        anchors.topMargin: 3
+        anchors.bottomMargin: 3
+        radius: height / 2
+        color: Theme.surface
+    }
+
+    Rectangle {
         visible: root.focusedItem !== null
         x: row.x + root.pillLeft
         width: root.pillRight - root.pillLeft
         height: 26
         anchors.verticalCenter: parent.verticalCenter
-        radius: Theme.radius
+        radius: 13
         color: Theme.accent
     }
 
     RowLayout {
         id: row
+        x: 3
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
 
@@ -137,7 +146,7 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     visible: slot.urgent
-                    radius: Theme.radius
+                    radius: 13
                     color: Theme.urgent
                 }
 
@@ -195,7 +204,7 @@ Item {
 
                 implicitWidth: icons.implicitWidth + 14
                 implicitHeight: 26
-                radius: Theme.radius
+                radius: 13
                 color: "transparent"
                 border.color: Theme.accent
                 border.width: shown ? 2 : 0

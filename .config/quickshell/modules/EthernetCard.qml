@@ -4,8 +4,8 @@ import Quickshell
 import Quickshell.Io
 import qs
 
-// Hover card for the Ethernet icon, in the style of the Wi-Fi card: connection name and link
-// speed, speed / duplex / MTU tiles, live traffic, and the addresses.
+// Panel for the Ethernet icon: connection name and link speed, live traffic, duplex / MTU /
+// interface, and the addresses.
 HoverPopup {
     id: popup
 
@@ -46,90 +46,27 @@ HoverPopup {
         onLoaded: popup.mtu = Number(text().trim()) || 0
     }
 
-    Rectangle {
-        implicitWidth: 400
-        implicitHeight: body.implicitHeight + 28
-        radius: 12
-        color: Theme.surface
-        border.color: Theme.track
-        border.width: 1
+    Item {
+        implicitWidth: 420
+        implicitHeight: body.implicitHeight
 
         ColumnLayout {
             id: body
-            anchors.fill: parent
-            anchors.margins: 14
+            width: parent.width
             spacing: 12
 
-            // Full ring when connected, empty while waiting for an address.
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 10
-
-                Gauge {
-                    implicitWidth: 40
-                    implicitHeight: 40
-                    thickness: 3
-                    sweep: 360
-                    value: popup.connected ? 1 : 0
-                    color: Theme.accent
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: String.fromCodePoint(popup.connected ? 0xef09 : 0xf1616)
-                        color: popup.connected ? Theme.accent : Theme.textDim
-                        font.family: Theme.font
-                        font.pixelSize: 17
-                    }
-                }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 0
-
-                    Text {
-                        Layout.fillWidth: true
-                        elide: Text.ElideRight
-                        text: popup.info.conn || "Ethernet"
-                        color: Theme.accent
-                        font.family: Theme.font
-                        font.pixelSize: Theme.barFontSize + 1
-                        font.bold: true
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        elide: Text.ElideRight
-                        text: popup.connected ? "Connected  ·  click for network settings" : "Cable plugged in, no connection yet"
-                        color: Theme.textDim
-                        font.family: Theme.font
-                        font.pixelSize: Theme.barFontSize - 3
-                    }
-                }
-                Text {
-                    visible: popup.speed > 0
-                    text: popup.speedText
-                    color: Theme.accent
-                    font.family: Theme.font
-                    font.pixelSize: Theme.barFontSize + 5
-                    font.bold: true
-                }
+            PanelHeader {
+                glyph: popup.connected ? 0xef09 : 0xf1616
+                badgeColor: Theme.sage
+                caption: "Network"
+                title: popup.connected ? "Connected  ·  Ethernet" : "Ethernet"
             }
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
-                StatTile {
-                    glyph: 0xf04c5
-                    label: "Speed"
-                    value: popup.speed > 0 ? `${popup.speed} Mb/s` : "—"
-                }
-                StatTile {
-                    label: "Duplex"
-                    value: popup.info.duplex === "full" ? "Full" : popup.info.duplex === "half" ? "Half" : "—"
-                }
-                StatTile {
-                    label: "MTU"
-                    value: popup.mtu > 0 ? `${popup.mtu}` : "—"
-                }
+            Headline {
+                lead: popup.info.conn || "Ethernet"
+                value: !popup.connected ? "Waiting" : popup.speed > 0 ? popup.speedText : ""
+                valueColor: popup.connected ? Theme.accent : Theme.warning
+                note: popup.connected ? "Click the icon for network settings" : "Cable plugged in, no connection yet"
             }
 
             TrafficGraph {
@@ -138,31 +75,31 @@ HoverPopup {
                 active: popup.open && popup.connected
             }
 
-            GridLayout {
+            RowLayout {
                 Layout.fillWidth: true
-                columns: 2
-                columnSpacing: 14
-                rowSpacing: 3
+                spacing: 8
 
-                Repeater {
-                    model: [
-                        ["IP", popup.info.ip],
-                        ["Gateway", popup.info.gateway],
-                        ["DNS", popup.info.dns],
-                        ["MAC", popup.info.mac],
-                        ["Interface", popup.iface]
-                    ].filter(r => r[1]).reduce((cells, r) => cells.concat([{ label: true, text: r[0] }, { label: false, text: r[1].split(" | ").join(", ") }]), [])
-
-                    Text {
-                        required property var modelData
-                        Layout.fillWidth: !modelData.label
-                        elide: Text.ElideRight
-                        text: modelData.text
-                        color: modelData.label ? Theme.textDim : Theme.text
-                        font.family: Theme.font
-                        font.pixelSize: Theme.barFontSize - 3
-                    }
+                StatTile {
+                    label: "Duplex"
+                    value: popup.info.duplex === "full" ? "Full" : popup.info.duplex === "half" ? "Half" : "—"
                 }
+                StatTile {
+                    label: "MTU"
+                    value: popup.mtu > 0 ? `${popup.mtu}` : "—"
+                }
+                StatTile {
+                    label: "Interface"
+                    value: popup.iface || "—"
+                }
+            }
+
+            InfoRows {
+                rows: [
+                    ["IP", popup.info.ip],
+                    ["Gateway", popup.info.gateway],
+                    ["DNS", popup.info.dns],
+                    ["MAC", popup.info.mac]
+                ]
             }
         }
     }

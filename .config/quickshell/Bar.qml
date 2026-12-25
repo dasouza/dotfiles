@@ -21,17 +21,13 @@ Variants {
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: Theme.spacing
-            anchors.rightMargin: Theme.spacing
-            spacing: Theme.spacing
+            anchors.leftMargin: 6
+            anchors.rightMargin: 16
+            spacing: Theme.barSpacing
 
             Workspaces {}
-            Performance {
-                Layout.leftMargin: Theme.spacing
-            }
-            Submap {
-                Layout.leftMargin: Theme.spacing
-            }
+            Performance {}
+            Submap {}
             Item { Layout.fillWidth: true }
             Tray {}
             Volume {}
@@ -45,7 +41,17 @@ Variants {
         }
 
         // Centred independently of the side sections' widths.
+        Rectangle {
+            visible: media.visible
+            anchors.centerIn: media
+            width: media.width + 20
+            height: 28
+            radius: 14
+            color: media.active ? Theme.surface : "transparent"
+            Behavior on color { ColorAnimation { duration: 150 } }
+        }
         Media {
+            id: media
             anchors.centerIn: parent
         }
     }

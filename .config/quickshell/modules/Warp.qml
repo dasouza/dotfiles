@@ -22,7 +22,7 @@ Text {
          : status === "" ? Theme.urgent
          : status === "Disconnected" ? Theme.textDim : Theme.text
     font.family: Theme.font
-    font.pixelSize: Theme.barFontSize
+    font.pixelSize: Theme.barIconSize
 
     // Once at startup, so machines without WARP never poll.
     Process {
@@ -63,6 +63,9 @@ Text {
         onExited: statusQuery.running = true
     }
 
+    BarPill {
+        active: popup.open
+    }
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
@@ -79,29 +82,30 @@ Text {
         ownerHovered: hover.hovered
         edge: Edges.Right
 
-        ColumnLayout {
-            spacing: 4
+        Item {
+            implicitWidth: 360
+            implicitHeight: body.implicitHeight
 
-            Text {
-                text: "Cloudflare WARP"
-                color: Theme.accent
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSize
-                font.bold: true
-            }
-            Text {
-                text: root.status === "" ? "Service not running (warp-svc)" : root.status
-                color: Theme.text
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSize
-            }
-            // "NetworkHealthy" -> "Network healthy"
-            Text {
-                visible: root.reason !== ""
-                text: root.reason.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/ [A-Z]/g, c => c.toLowerCase())
-                color: Theme.textDim
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSize
+            ColumnLayout {
+                id: body
+                width: parent.width
+                spacing: 12
+
+                PanelHeader {
+                    glyph: root.up ? 0xe792 : 0xf0164
+                    badgeColor: Theme.peach
+                    caption: "Cloudflare"
+                    title: root.status === "" ? "Service not running (warp-svc)" : root.status
+                }
+                Headline {
+                    lead: "WARP"
+                    value: root.status === "" ? "Down" : root.status === "Connecting" ? "…" : root.up ? "On" : "Off"
+                    valueColor: root.status === "" ? Theme.urgent : root.up ? Theme.accent : Theme.textDim
+                    // "NetworkHealthy" -> "Network healthy"
+                    note: root.reason !== "" ? root.reason.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/ [A-Z]/g, c => c.toLowerCase())
+                        : root.status === "" ? "Start warp-svc to use it"
+                        : root.up ? "Click the icon to disconnect" : "Click the icon to connect"
+                }
             }
         }
     }

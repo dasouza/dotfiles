@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import qs
 
-// Card that opens just below the bar while `owner` (or the card itself) is hovered.
+// Panel that slides out of the bar, joined to it by curved corners, while `owner` (or the card itself) is hovered.
 // The owner feeds its hover state into `ownerHovered`; the content goes inside as children.
 PopupWindow {
     id: popup
@@ -18,7 +18,7 @@ PopupWindow {
     signal opening
 
     // Short delays so the card doesn't flash when the pointer just passes by, and stays open
-    // while the pointer crosses the gap between the bar and the card.
+    // if the pointer slips off it for a moment.
     readonly property bool hovered: ownerHovered || cardHover.hovered
     onHoveredChanged: {
         if (hovered) {
@@ -34,6 +34,7 @@ PopupWindow {
         interval: 200
         onTriggered: {
             popup.opening();
+            popup.ownerY = popup.owner.mapToItem(null, 0, 0).y;
             popup.open = true;
         }
     }
@@ -43,27 +44,35 @@ PopupWindow {
         onTriggered: popup.open = false
     }
 
-    visible: open
+    // Where the owner sits inside the bar, so the panel starts exactly at the bar's lower edge.
+    property real ownerY: 0
+    // 0 = tucked behind the bar, 1 = fully out.
+    property real reveal: open ? 1 : 0
+    Behavior on reveal {
+        NumberAnimation {
+            duration: popup.open ? 260 : 160
+            easing.type: popup.open ? Easing.OutCubic : Easing.InCubic
+        }
+    }
+
+    visible: open || reveal > 0
     color: "transparent"
     implicitWidth: card.implicitWidth
     implicitHeight: card.implicitHeight
 
-    // 6px below the bar, whatever the owner's height.
     anchor.item: owner
     anchor.rect.width: owner.width
-    anchor.rect.height: owner.height + (Theme.barHeight - owner.height) / 2 + 6
+    anchor.rect.height: Theme.barHeight - ownerY
     anchor.edges: Edges.Bottom | edge
     anchor.gravity: Edges.Bottom | (edge === Edges.Right ? Edges.Left : edge === Edges.Left ? Edges.Right : 0)
 
-    Rectangle {
+    PanelFrame {
         id: card
-        anchors.fill: parent
-        implicitWidth: holder.implicitWidth + 28
-        implicitHeight: holder.implicitHeight + 28
-        radius: 14
-        color: Theme.background
-        border.color: Theme.accent
-        border.width: 2
+        y: -height * (1 - popup.reveal)
+        width: parent.width
+        height: parent.height
+        implicitWidth: holder.implicitWidth + 2 * inset
+        implicitHeight: holder.implicitHeight + 2 * padding
 
         HoverHandler {
             id: cardHover
@@ -71,7 +80,8 @@ PopupWindow {
 
         Item {
             id: holder
-            anchors.centerIn: parent
+            x: card.inset
+            y: card.padding
             implicitWidth: children.length > 0 ? children[0].implicitWidth : 0
             implicitHeight: children.length > 0 ? children[0].implicitHeight : 0
         }

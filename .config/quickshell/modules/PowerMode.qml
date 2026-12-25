@@ -13,8 +13,9 @@ Text {
     color: PowerProfiles.profile === PowerProfile.PowerSaver ? Theme.good
          : PowerProfiles.profile === PowerProfile.Performance ? Theme.urgent : Theme.text
     font.family: Theme.font
-    font.pixelSize: Theme.barFontSize
+    font.pixelSize: Theme.barIconSize
 
+    BarPill {}
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
