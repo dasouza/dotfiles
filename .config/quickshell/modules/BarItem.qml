@@ -1,7 +1,7 @@
 import QtQuick
 import qs
 
-// Bar icon with an optional text (level, count) beside it; the icon is a bit larger than the text.
+// Bar icon with an optional text (a count) beside it; the icon is a bit larger than the text.
 Item {
     id: item
 

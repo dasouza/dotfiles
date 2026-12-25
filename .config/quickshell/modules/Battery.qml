@@ -5,7 +5,7 @@ import Quickshell.Io
 import Quickshell.Services.UPower
 import qs
 
-// Laptop battery: icon + percentage, hidden on machines without one. Hovering opens a panel:
+// Laptop battery: icon only, hidden on machines without one. Hovering opens a panel:
 // charge percentage and bar (with the charge limit marked), time left,
 // power draw, health, and, where the firmware supports it, 80% / 100% buttons for the charge limit.
 // (UPower's displayDevice combines all laptop batteries; mice and headsets are separate devices.)
@@ -105,7 +105,6 @@ BarItem {
     visible: dev?.isLaptopBattery ?? false
     // battery-10 … battery-90 are consecutive code points; battery (full) and battery-charging aren't
     glyph: charging ? 0xf0084 : pct >= 95 ? 0xf0079 : 0xf007a + Math.max(0, Math.floor(pct / 10) - 1)
-    label: `${pct}%`
     color: charging || full ? Theme.good : pct <= 15 ? Theme.urgent : pct <= 30 ? Theme.warning : Theme.text
 
     BarPill {

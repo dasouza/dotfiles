@@ -5,9 +5,9 @@ import Quickshell.Networking
 import Quickshell.Bluetooth
 import qs
 
-// Ethernet, Wi-Fi and Bluetooth state; each has a hover card with the details.
-// Click opens the Wi-Fi picker / nm-connection-editor (ethernet) / blueman-manager;
-// right-click toggles Bluetooth.
+// Ethernet, Wi-Fi and Bluetooth state; hovering one opens its panel.
+// Clicking Ethernet opens nm-connection-editor and Bluetooth blueman-manager; right-clicking
+// Bluetooth toggles it.
 RowLayout {
     id: root
     spacing: Theme.barSpacing
@@ -29,20 +29,22 @@ RowLayout {
         }
         MouseArea {
             anchors.fill: parent
+            enabled: icon.action !== null
             cursorShape: Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: event => parent.action?.(event.button)
         }
     }
 
-    // Ethernet: plugged in and connected, or cable in but no IP yet.
+    // Ethernet: connected, connecting (dim), or cable in but off (red). Hidden without a cable.
     // Hovering shows the connection, link speed, live traffic and addresses (EthernetCard).
     Icon {
         id: ethernet
         active: ethPopup.open
         visible: root.wired?.hasLink ?? false
         text: String.fromCodePoint(root.wired?.connected ? 0xef09 : 0xf1616)
-        color: ethPopup.open ? Theme.accent : root.wired?.connected ? Theme.text : Theme.textDim
+        color: ethPopup.open ? Theme.accent : root.wired?.connected ? Theme.text
+             : root.wired?.state === ConnectionState.Connecting ? Theme.textDim : Theme.urgent
         action: () => Quickshell.execDetached(["nm-connection-editor"])
 
         HoverHandler {
@@ -58,32 +60,24 @@ RowLayout {
     }
 
     // Wi-Fi: off, disconnected, or five signal levels.
-    // Hovering shows the network, signal, band, link speed, live traffic and addresses (WifiCard).
+    // Hovering shows the connection and the nearby networks to choose from (WifiPanel).
     Icon {
         id: wifiIcon
-        active: wifiPopup.open || picker.open
+        active: wifiPanel.open
         visible: root.wifi !== null
         text: String.fromCodePoint(!Networking.wifiEnabled ? 0xf092e
             : !root.wifiNetwork ? 0xf0923
             : [0xf092f, 0xf091f, 0xf0922, 0xf0925, 0xf0928][Math.min(4, Math.floor(root.wifiNetwork.signalStrength * 5))])
-        color: wifiPopup.open || picker.open ? Theme.accent : !Networking.wifiEnabled ? Theme.urgent : root.wifiNetwork ? Theme.text : Theme.textDim
-        action: () => picker.open = !picker.open
+        color: wifiPanel.open ? Theme.accent : !Networking.wifiEnabled ? Theme.urgent : root.wifiNetwork ? Theme.text : Theme.textDim
 
         HoverHandler {
             id: wifiHover
         }
 
-        WifiPicker {
-            id: picker
+        WifiPanel {
+            id: wifiPanel
             owner: wifiIcon
-            device: root.wifi
-        }
-
-        // Not while the picker is open: it already shows the network.
-        WifiCard {
-            id: wifiPopup
-            owner: wifiIcon
-            ownerHovered: wifiHover.hovered && !picker.open
+            ownerHovered: wifiHover.hovered
             device: root.wifi
             network: root.wifiNetwork
         }
@@ -97,7 +91,7 @@ RowLayout {
         visible: root.bluetooth !== null
         readonly property bool connected: root.bluetooth?.devices.values.some(d => d.connected) ?? false
         text: String.fromCodePoint(!root.bluetooth?.enabled ? 0xf00b2 : connected ? 0xf00b1 : 0xf00af)
-        color: btPopup.open ? Theme.accent : !root.bluetooth?.enabled ? Theme.textDim : connected ? Theme.accent : Theme.text
+        color: btPopup.open ? Theme.accent : !root.bluetooth?.enabled ? Theme.urgent : connected ? Theme.accent : Theme.text
         action: button => {
             if (button === Qt.RightButton)
                 root.bluetooth.enabled = !root.bluetooth.enabled;

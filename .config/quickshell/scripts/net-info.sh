@@ -1,5 +1,5 @@
 #!/bin/sh
-# Details of network interface $1 for the Wi-Fi and Ethernet hover cards (modules/WifiCard.qml,
+# Details of network interface $1 for the Wi-Fi and Ethernet hover cards (modules/WifiPanel.qml,
 # modules/EthernetCard.qml). Prints key=value lines; keys are missing when they don't apply.
 
 if="$1"

@@ -19,6 +19,9 @@ Singleton {
     readonly property bool onGameWorkspace: Hyprland.focusedMonitor?.activeWorkspace?.id === 10
     readonly property bool paused: dnd || onGameWorkspace
 
+    // centerPinned: opened from the keyboard or launcher, stays until dismissed.
+    // centerOpen: showing for any reason; set by NotifCenter.
+    property bool centerPinned: false
     property bool centerOpen: false
     onCenterOpenChanged: if (centerOpen) popups = []
 
@@ -247,7 +250,7 @@ Singleton {
             root.dnd = !root.dnd;
         }
         function toggleCenter(): void {
-            root.centerOpen = !root.centerOpen;
+            root.centerPinned = !root.centerPinned;
         }
         function clear(): void {
             root.clearAll();

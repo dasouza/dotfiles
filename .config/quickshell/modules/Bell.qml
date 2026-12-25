@@ -2,8 +2,8 @@ import QtQuick
 import qs
 import qs.services
 
-// Notification count. Left = open the notification centre, right = do-not-disturb,
-// middle = clear all.
+// Notification count. Hovering opens the notification centre; right-click = do-not-disturb,
+// middle-click = clear all.
 BarItem {
     id: bell
     readonly property int count: Notifs.history.length
@@ -17,19 +17,21 @@ BarItem {
     }
     MouseArea {
         anchors.fill: parent
-        cursorShape: Qt.PointingHandCursor
-        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+        acceptedButtons: Qt.MiddleButton | Qt.RightButton
         onClicked: event => {
             if (event.button === Qt.RightButton)
                 Notifs.dnd = !Notifs.dnd;
-            else if (event.button === Qt.MiddleButton)
-                Notifs.clearAll();
             else
-                Notifs.centerOpen = !Notifs.centerOpen;
+                Notifs.clearAll();
         }
+    }
+
+    HoverHandler {
+        id: hover
     }
 
     NotifCenter {
         owner: bell
+        ownerHovered: hover.hovered
     }
 }

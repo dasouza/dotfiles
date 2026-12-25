@@ -36,7 +36,6 @@ Item {
 
                 visible: node !== null
                 glyph: Audio.volumeGlyph(node)
-                label: modelData || muted ? "" : `${Math.round((node?.audio?.volume ?? 0) * 100)}%`
                 color: muted ? Theme.urgent
                      : modelData && Audio.recording.length > 0 ? Theme.warning
                      : card.open ? Theme.accent : Theme.text

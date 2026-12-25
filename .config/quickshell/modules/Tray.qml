@@ -5,33 +5,32 @@ import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 import qs
 
-// Tray apps tucked into a panel: click the chevron to show or hide them. In the panel, click an
-// app to open it and right-click for its menu.
+// Tray apps tucked into a panel: hovering the chevron shows them. Click an app to
+// open it, right-click for its menu.
 // Hidden when no app has a tray icon.
 Text {
     id: root
-    property bool expanded: false
+    // The app whose menu is showing; the menu is a separate window, so the panel has to wait for it.
+    property var menuOwner: null
 
     visible: SystemTray.items.values.length > 0
-    text: String.fromCodePoint(expanded ? 0xf0143 : 0xf0140)
-    color: expanded ? Theme.accent : Theme.text
+    text: String.fromCodePoint(popup.open ? 0xf0143 : 0xf0140)
+    color: popup.open ? Theme.accent : Theme.text
     font.family: Theme.font
     font.pixelSize: Theme.barIconSize
 
     BarPill {
-        active: root.expanded
+        active: popup.open
     }
-    MouseArea {
-        anchors.fill: parent
-        cursorShape: Qt.PointingHandCursor
-        onClicked: root.expanded = !root.expanded
+    HoverHandler {
+        id: hover
     }
 
-    // Driven by the click rather than hover, so the card stays put while an app's
-    // right-click menu (a separate window) is open.
     HoverPopup {
+        id: popup
         owner: root
-        ownerHovered: root.expanded
+        ownerHovered: hover.hovered
+        busy: root.menuOwner !== null
         edge: Edges.Right
 
         Item {
@@ -70,6 +69,17 @@ Text {
                             radius: 24
                             color: itemMouse.containsMouse ? Theme.surfaceHigh : Theme.surface
 
+                            QsMenuAnchor {
+                                id: menu
+                                menu: item.modelData.menu
+                                anchor.item: item
+                                anchor.edges: Edges.Bottom | Edges.Left
+                                anchor.gravity: Edges.Bottom | Edges.Right
+                                onOpened: root.menuOwner = item
+                                onClosed: if (root.menuOwner === item) root.menuOwner = null
+                            }
+                            Component.onDestruction: if (root.menuOwner === item) root.menuOwner = null
+
                             RowLayout {
                                 anchors.fill: parent
                                 anchors.leftMargin: 14
@@ -99,10 +109,9 @@ Text {
                                 onClicked: event => {
                                     if (event.button === Qt.LeftButton && !item.modelData.onlyMenu) {
                                         item.modelData.activate();
-                                        root.expanded = false;
+                                        popup.open = false;
                                     } else if (item.modelData.hasMenu) {
-                                        const p = item.mapToItem(null, event.x, event.y);
-                                        item.modelData.display(item.QsWindow.window, p.x, p.y);
+                                        menu.open();
                                     }
                                 }
                             }

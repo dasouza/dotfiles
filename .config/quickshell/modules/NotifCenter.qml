@@ -6,14 +6,18 @@ import qs
 import qs.services
 
 // Notification centre: a panel at the top right, under the bell, with history grouped by app
-// (newest group first, three per group until expanded), do-not-disturb and clear-all. Opened by
-// clicking the bell or Super+Shift+N; clicking outside it or Escape closes it. Opening it clears
-// the popups.
+// (newest group first, three per group until expanded), do-not-disturb and clear-all. Opens while
+// the bell is hovered, or with Super+Shift+N until Escape or a click outside. Opening it clears the
+// popups.
 EdgePanel {
     id: panel
 
-    open: Notifs.centerOpen
-    onDismissed: Notifs.centerOpen = false
+    pinned: Notifs.centerPinned
+    onDismissed: Notifs.centerPinned = false
+    onOpenChanged: Notifs.centerOpen = open
+    // A card being swiped can take the pointer out of the panel.
+    property var dragged: null
+    busy: dragged !== null
     WlrLayershell.namespace: "quickshell-notification-centre"
 
     readonly property var groups: {
@@ -108,11 +112,14 @@ EdgePanel {
                         model: group.open ? group.modelData.entries : group.modelData.entries.slice(0, 3)
 
                         NotifCard {
+                            id: entryCard
                             required property var modelData
                             entry: modelData
                             inCenter: true
                             Layout.fillWidth: true
                             onSwipedAway: Notifs.remove(entry)
+                            onDraggingChanged: panel.dragged = dragging ? entryCard : null
+                            Component.onDestruction: if (panel.dragged === entryCard) panel.dragged = null
                         }
                     }
                 }

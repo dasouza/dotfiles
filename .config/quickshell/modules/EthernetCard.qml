@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import Quickshell.Networking
 import qs
 
 // Panel for the Ethernet icon: connection name and link speed, live traffic, duplex / MTU /
@@ -12,6 +13,7 @@ HoverPopup {
     property var device: null
     readonly property string iface: device?.name ?? ""
     readonly property bool connected: device?.connected ?? false
+    readonly property bool connecting: device?.state === ConnectionState.Connecting
 
     // From scripts/net-info.sh; refreshed when the card opens.
     property var info: ({})
@@ -64,9 +66,9 @@ HoverPopup {
 
             Headline {
                 lead: popup.info.conn || "Ethernet"
-                value: !popup.connected ? "Waiting" : popup.speed > 0 ? popup.speedText : ""
-                valueColor: popup.connected ? Theme.accent : Theme.warning
-                note: popup.connected ? "Click the icon for network settings" : "Cable plugged in, no connection yet"
+                value: popup.connecting ? "Waiting" : !popup.connected ? "Off" : popup.speed > 0 ? popup.speedText : ""
+                valueColor: popup.connected ? Theme.accent : popup.connecting ? Theme.warning : Theme.urgent
+                note: popup.connected ? "Click the icon for network settings" : popup.connecting ? "Cable plugged in, no connection yet" : "Cable plugged in, but not connected"
             }
 
             TrafficGraph {

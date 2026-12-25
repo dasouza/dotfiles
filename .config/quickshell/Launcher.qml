@@ -84,7 +84,7 @@ PanelWindow {
         { name: "Restart", comment: "Close all windows and reboot", glyph: 0xf0709, run: () => Session.reboot() },
         { name: "Shut down", comment: "Close all windows and power off", glyph: 0xf0425, run: () => Session.poweroff() },
         { name: "Do not disturb", comment: "Toggle notification popups", glyph: 0xf009b, run: () => Notifs.dnd = !Notifs.dnd },
-        { name: "Notification centre", comment: "Open the notification history", glyph: 0xf009a, run: () => Notifs.centerOpen = true },
+        { name: "Notification centre", comment: "Open the notification history", glyph: 0xf009a, run: () => Notifs.centerPinned = true },
         { name: "Clear notifications", comment: "Empty the notification history", glyph: 0xf0e2c, run: () => Notifs.clearAll() },
         { name: "Keybinds", comment: "Search the keybind cheatsheet", glyph: 0xf030c, run: () => Session.run("~/.config/hypr/scripts/keybinds.sh") },
         { name: "Reload Hyprland", comment: "Re-read the Hyprland config", glyph: 0xf0450, run: () => Session.run("hyprctl reload") }

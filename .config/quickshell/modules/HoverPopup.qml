@@ -9,6 +9,8 @@ PopupWindow {
 
     required property Item owner
     property bool ownerHovered: false
+    // Keeps an open panel open without the pointer, e.g. while a menu opened from it is showing.
+    property bool busy: false
     // Which side of the owner the card lines up with: Edges.Left, Edges.Right, or 0 for centred.
     property int edge: 0
     property bool open: false
@@ -19,7 +21,7 @@ PopupWindow {
 
     // Short delays so the card doesn't flash when the pointer just passes by, and stays open
     // if the pointer slips off it for a moment.
-    readonly property bool hovered: ownerHovered || cardHover.hovered
+    readonly property bool hovered: ownerHovered || cardHover.hovered || (open && busy)
     onHoveredChanged: {
         if (hovered) {
             closeTimer.stop();
