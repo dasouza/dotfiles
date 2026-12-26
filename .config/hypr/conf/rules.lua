@@ -134,3 +134,13 @@ hl.on("window.class", function(w)
 end)
 
 -- Notifications pause on the game workspace (10): handled in quickshell/services/Notifs.qml.
+
+-- Frosted bar and panels. ignore_alpha sits between the power menu's backdrop (0.55) and the
+-- panels (0.8, Theme.background), so only the panels blur, not the backdrop or the empty corners.
+hl.layer_rule({
+    name  = "frosted-shell",
+    match = { namespace = "^quickshell.*$" },
+    blur         = true,
+    blur_popups  = true,
+    ignore_alpha = 0.6,
+})

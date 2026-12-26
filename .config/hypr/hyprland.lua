@@ -97,7 +97,7 @@ hl.permission("/usr/bin/hyprpicker", "screencopy", "allow") -- color picker (Sup
 
 hl.config({
     misc = {
-        force_default_wallpaper = 0,    -- hyprpaper handles the wallpaper
+        force_default_wallpaper = 0,    -- quickshell draws the wallpaper, hyprpaper is the fallback under it
         disable_hyprland_logo   = true,
         vrr                     = 2,    -- adaptive sync for fullscreen windows only
         -- Programs started from ghostty (mpv, imv, ...) take the terminal's place instead of opening beside it

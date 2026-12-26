@@ -2,6 +2,9 @@
 ---- LOOK AND FEEL ----
 -----------------------
 
+-- Dune amber, lit from the top left: windows and tabbed groups share it
+local amberBorder = { colors = { "rgba(ffdfaeee)", "rgba(e0b070ee)", "rgba(8a5f28ee)" }, angle = 45 }
+
 -- Refer to https://wiki.hypr.land/Configuring/Basics/Variables/
 hl.config({
     general = {
@@ -11,7 +14,7 @@ hl.config({
         border_size = 2,
 
         col = {
-            active_border   = "rgba(e0b070ee)",
+            active_border   = amberBorder,
             inactive_border = "rgba(595959aa)",
         },
 
@@ -48,12 +51,26 @@ hl.config({
             range = 15,
             render_power = 3,
         },
+        -- Amber halo around the focused window only
+        glow = {
+            enabled = true,
+            range = 18,
+            render_power = 3,
+            color = "rgba(e0b07066)",
+            color_inactive = "rgba(00000000)",
+        },
+        -- Windows bend a little while dragged or resized; damping stops them swinging for long
+        wobble = {
+            enabled = true,
+            intensity = 0.15,
+            damping = 14,
+        },
     },
 
     -- Tabbed groups (Super+G): same colors as the window borders, tab bar hidden for a lone window
     group = {
         col = {
-            border_active   = "rgba(e0b070ee)",
+            border_active   = amberBorder,
             border_inactive = "rgba(595959aa)",
         },
         groupbar = {
@@ -74,7 +91,7 @@ hl.config({
     },
 })
 
--- Default curves and animations, see https://wiki.hypr.land/Configuring/Advanced-and-Cool/Animations/
+-- Default curves and animations except the workspace ones, see https://wiki.hypr.land/Configuring/Advanced-and-Cool/Animations/
 hl.curve("easeOutQuint",   { type = "bezier", points = { {0.23, 1},    {0.32, 1}    } })
 hl.curve("easeInOutCubic", { type = "bezier", points = { {0.65, 0.05}, {0.36, 1}    } })
 hl.curve("linear",         { type = "bezier", points = { {0, 0},       {1, 1}       } })
@@ -97,9 +114,9 @@ hl.animation({ leaf = "layersIn",      enabled = true,  speed = 4,    bezier = "
 hl.animation({ leaf = "layersOut",     enabled = true,  speed = 1.5,  bezier = "linear",       style = "fade" })
 hl.animation({ leaf = "fadeLayersIn",  enabled = true,  speed = 1.79, bezier = "almostLinear" })
 hl.animation({ leaf = "fadeLayersOut", enabled = true,  speed = 1.39, bezier = "almostLinear" })
-hl.animation({ leaf = "workspaces",    enabled = true,  speed = 1.94, bezier = "almostLinear", style = "fade" })
-hl.animation({ leaf = "workspacesIn",  enabled = true,  speed = 1.21, bezier = "almostLinear", style = "fade" })
-hl.animation({ leaf = "workspacesOut", enabled = true,  speed = 1.94, bezier = "almostLinear", style = "fade" })
+hl.animation({ leaf = "workspaces",    enabled = true,  speed = 4,    bezier = "easeOutQuint", style = "slide" })
+-- Scratchpads drop in from the top
+hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 3.5, bezier = "easeOutQuint", style = "slidefadevert -50%" })
 hl.animation({ leaf = "zoomFactor",    enabled = true,  speed = 7,    bezier = "quick" })
 
 -- Ref https://wiki.hypr.land/Configuring/Basics/Workspace-Rules/

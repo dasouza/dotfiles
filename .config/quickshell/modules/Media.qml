@@ -4,10 +4,11 @@ import Quickshell
 import Quickshell.Widgets
 import Quickshell.Services.Mpris
 import qs
+import qs.services
 
 // Now playing. Spotify only (browser tabs also register as players).
 // Bar: cover + artist — title, click to play/pause. Hovering opens a panel with a bigger cover,
-// a clickable seek bar and shuffle / previous / play / next / repeat.
+// the sound spectrum, a clickable seek bar and shuffle / previous / play / next / repeat.
 RowLayout {
     id: root
 
@@ -18,6 +19,12 @@ RowLayout {
 
     visible: player !== null
     spacing: 8
+
+    Binding {
+        target: Spectrum
+        property: "playing"
+        value: root.player?.isPlaying ?? false
+    }
 
     HoverHandler {
         id: hover
@@ -114,6 +121,13 @@ RowLayout {
                             font.weight: Font.Normal
                         }
                     }
+                }
+
+                SpectrumBars {
+                    Layout.fillWidth: true
+                    implicitHeight: 56
+                    minimum: 4
+                    gap: 5
                 }
 
                 // Seek bar; click anywhere on it to jump there.

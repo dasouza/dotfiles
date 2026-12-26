@@ -5,7 +5,8 @@ import QtQuick
 import Quickshell
 
 Singleton {
-    readonly property color background: "#e6231f18"
+    // See-through: Hyprland blurs what is behind it (frosted-shell in conf/rules.lua, keep above its ignore_alpha).
+    readonly property color background: "#cc231f18"
     readonly property color surface: "#352f27"
     readonly property color surfaceHigh: "#483f33"
     // Empty part of gauges/bars and card borders: visible on both background and surface,

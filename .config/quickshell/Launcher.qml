@@ -86,6 +86,7 @@ PanelWindow {
         { name: "Do not disturb", comment: "Toggle notification popups", glyph: 0xf009b, run: () => Notifs.dnd = !Notifs.dnd },
         { name: "Notification centre", comment: "Open the notification history", glyph: 0xf009a, run: () => Notifs.centerPinned = true },
         { name: "Clear notifications", comment: "Empty the notification history", glyph: 0xf0e2c, run: () => Notifs.clearAll() },
+        { name: "Wallpaper", comment: "Pick a wallpaper", glyph: 0xf02e9, run: () => Wallpapers.pickerOpen = true },
         { name: "Keybinds", comment: "Search the keybind cheatsheet", glyph: 0xf030c, run: () => Session.run("~/.config/hypr/scripts/keybinds.sh") },
         { name: "Reload Hyprland", comment: "Re-read the Hyprland config", glyph: 0xf0450, run: () => Session.run("hyprctl reload") }
     ]

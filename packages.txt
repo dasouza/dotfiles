@@ -28,6 +28,7 @@ upower
 power-profiles-daemon
 wireplumber
 playerctl
+cava
 brightnessctl
 
 # Clipboard

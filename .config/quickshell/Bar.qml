@@ -49,6 +49,15 @@ Variants {
             radius: 14
             color: media.active ? Theme.surface : "transparent"
             Behavior on color { ColorAnimation { duration: 150 } }
+
+            // Dimmer than the title, which sits on top of it.
+            SpectrumBars {
+                anchors.fill: parent
+                anchors.leftMargin: 10
+                anchors.rightMargin: 10
+                color: Theme.containerHigh
+                opacity: 0.8
+            }
         }
         Media {
             id: media

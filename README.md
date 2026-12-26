@@ -7,7 +7,7 @@ live in one untracked file per machine.
 | Path | What |
 |---|---|
 | `.config/hypr/` | Hyprland (Lua config, split into `conf/`), hypridle, hyprlock, hyprpaper, hyprlauncher, hyprtoolkit theme, keybind cheatsheet script |
-| `.config/quickshell/` | Bar, notifications and notification centre, app launcher, power menu, volume/brightness OSD |
+| `.config/quickshell/` | Bar, notifications and notification centre, app launcher, power menu, volume/brightness OSD, wallpaper with a clock and its picker |
 | `.config/ghostty/` | Terminal + `dune-amber` theme |
 | `.config/xdg-desktop-portal/` | Portal backends (KDE file chooser) |
 | `packages.txt` | Arch packages the configs use |
@@ -45,7 +45,7 @@ These files are git-ignored, so every machine keeps its own:
 |---|---|
 | `hypr/local.lua` | Monitors, keyboard layout, touchpad, GPU environment variables. Loaded last, so it can override anything. `install.sh` only writes it when it doesn't exist; delete it to regenerate. |
 | `hypr/hypridle.local.conf` | Idle timeouts, sourced from `hypridle.conf`. Desktops lock at 30 min and never suspend; laptops dim at 4 min, lock at 5 and suspend at 15. `install.sh` only writes it when it doesn't exist; delete it to regenerate. |
-| `hypr/wallpaper` | Symlink to the image used by hyprpaper and hyprlock |
+| `hypr/wallpaper` | Symlink to the current wallpaper, also used by hyprlock. The picker (Super+W) changes it; it lists `~/Pictures/Wallpapers` and its subfolders. |
 
 A desktop's `local.lua` might look like this:
 
@@ -104,6 +104,7 @@ The basics:
 | Super+1…0, Super+Shift+1…0 | Go to workspace, move window there |
 | Super+º (key left of 1) | Dropdown terminal |
 | Super+V | Clipboard history |
+| Super+W / Super+Shift+W | Wallpaper picker / random wallpaper |
 | Super+L / Super+M | Lock / power menu |
 | Super+N / Super+Shift+N | Do not disturb / notification centre |
 | Print, Super+Print | Screenshot region to clipboard / to `~/Pictures/Screenshots` |

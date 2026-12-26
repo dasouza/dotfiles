@@ -4,9 +4,11 @@
 import Quickshell
 
 ShellRoot {
+    Wallpaper {}
     Bar {}
     Osd {}
     Popups {}
     Launcher {}
     PowerMenu {}
+    WallpaperPicker {}
 }
