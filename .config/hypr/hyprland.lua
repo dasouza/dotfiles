@@ -100,6 +100,10 @@ hl.config({
         force_default_wallpaper = 0,    -- quickshell draws the wallpaper, hyprpaper is the fallback under it
         disable_hyprland_logo   = true,
         vrr                     = 2,    -- adaptive sync for fullscreen windows only
+        -- Wake the screen on any input. hypridle's on-resume is lost if an app (Spotify, a browser) takes an
+        -- idle inhibitor while the screen is off, which left it black until a hard reset.
+        key_press_enables_dpms  = true,
+        mouse_move_enables_dpms = true,
         -- Programs started from ghostty (mpv, imv, ...) take the terminal's place instead of opening beside it
         enable_swallow          = true,
         swallow_regex           = "^(com\\.mitchellh\\.ghostty)$",
