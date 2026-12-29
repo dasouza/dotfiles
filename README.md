@@ -46,6 +46,7 @@ These files are git-ignored, so every machine keeps its own:
 | `hypr/local.lua` | Monitors, keyboard layout, touchpad, GPU environment variables. Loaded last, so it can override anything. `install.sh` only writes it when it doesn't exist; delete it to regenerate. |
 | `hypr/hypridle.local.conf` | Idle timeouts, sourced from `hypridle.conf`. Desktops lock at 30 min and never suspend; laptops dim at 4 min, lock at 5 and suspend at 15. `install.sh` only writes it when it doesn't exist; delete it to regenerate. |
 | `hypr/wallpaper` | Symlink to the current wallpaper, also used by hyprlock. The picker (Super+W) changes it; it lists `~/Pictures/Wallpapers` and its subfolders. |
+| `quickshell/desktop.local.json` | Weather and alerts on the wallpaper, all optional: `place`, `latitude` and `longitude` for the weather (from Open-Meteo), and `backupTimer`, a systemd timer to warn about when it stops running. Write it by hand. |
 
 A desktop's `local.lua` might look like this:
 

@@ -38,6 +38,7 @@ Singleton {
     readonly property int barIconSize: 18   // bar icons
     readonly property int barSpacing: 26    // between bar items; their highlights reach 8px past each side
     readonly property int barHeight: 36
+    readonly property real desktopOpacity: 0.4 // clock, weather and alerts on the wallpaper
     readonly property int radius: 10
     readonly property int spacing: 8
 }

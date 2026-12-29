@@ -3,6 +3,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Widgets
+import qs.modules
 import qs.services
 
 // Wallpaper with a big clock on it, one per screen. A new wallpaper opens as a growing circle.
@@ -114,6 +115,7 @@ Variants {
             anchors.left: parent.left
             anchors.leftMargin: parent.width * 0.05
             anchors.verticalCenter: parent.verticalCenter
+            opacity: Theme.desktopOpacity
             visible: base.status === Image.Ready
 
             layer.enabled: true
@@ -143,12 +145,33 @@ Variants {
             Text {
                 topPadding: 24
                 leftPadding: 10
-                text: Qt.locale().toString(clock.date, "dddd, d MMMM")
+                text: Qt.locale().toString(clock.date, "dddd d 'de' MMMM")
                 color: Theme.text
                 font.family: Theme.sans
                 font.pixelSize: Math.round(window.height * 0.022)
                 font.weight: Font.DemiBold
             }
+
+            // Only there when something needs attention
+            Repeater {
+                model: Alerts.items
+                DesktopLine {
+                    unit: window.height
+                    required property string modelData
+                    icon: String.fromCodePoint(0xf0026)
+                    text: modelData
+                    color: Theme.urgent
+                }
+            }
+        }
+
+        DesktopWeather {
+            unit: window.height
+            anchors.right: parent.right
+            anchors.rightMargin: parent.width * 0.05
+            anchors.verticalCenter: parent.verticalCenter
+            opacity: Theme.desktopOpacity
+            visible: base.status === Image.Ready && Weather.ready
         }
     }
 }

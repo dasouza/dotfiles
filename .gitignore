@@ -2,6 +2,7 @@
 .config/hypr/local.lua
 .config/hypr/hypridle.local.conf
 .config/hypr/wallpaper
+.config/quickshell/desktop.local.json
 
 # Local backups
 *.bak
